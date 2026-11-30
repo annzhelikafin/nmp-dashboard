@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>НМП · Финансовый дашборд</title>
+<style>:root{
+  --ink:#18243a;--muted:#53637a;--border:#dde5f0;--paper:#f3f6fb;
+  --white:#fff;--nav:#142039;--nav-hi:#233758;--blue:#4359dc;--blue-ink:#303fb0;
+  --teal:#0c7b70;--mint:#dff6ee;--orange:#9b441f;--red:#ad2f43;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink);background:var(--paper);font-size:16px;
+}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+a{color:var(--blue-ink);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit}
+button,select,input[type=range],summary{cursor:pointer}
+:focus-visible{outline:3px solid #6e82ff;outline-offset:3px}
+.shell{display:grid;grid-template-columns:242px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:32px 16px 24px;background:var(--nav);color:#f5f7ff;z-index:3}
+.brand{display:flex;align-items:center;gap:13px;margin:0 12px 42px}
+.brand strong{display:block;font-size:23px;line-height:1;letter-spacing:.025em}
+.brand span{display:block;color:#b8c8e4;font-size:14px;margin-top:5px}
+.mark{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:40px;height:40px;padding-bottom:10px;border-radius:10px;background:#bfd3ff}
+.mark i{width:4px;border-radius:3px;background:#233658;height:10px}
+.mark i:nth-child(2){height:14px}.mark i:nth-child(3){height:20px}
+.nav{display:grid;gap:5px}
+.nav a{display:flex;align-items:center;gap:11px;padding:12px 10px;color:#c8d5ea;font-size:14px;font-weight:600;text-decoration:none;border:1px solid transparent;border-radius:8px;min-height:48px}
+.nav a:hover{background:#1b2d4d;color:white}
+.nav a[aria-current=page]{background:var(--nav-hi);color:white;border-color:#3a5277}
+.nav-icon{width:22px;text-align:center;color:#aebff9;font-size:19px}
+.sidebar-foot{margin:auto 12px 0;border-top:1px solid #374968;padding-top:16px;color:#cad7ed;font-size:13px;line-height:1.5}
+.sidebar-foot small{display:block;color:#aebed9;font-size:12px;margin-top:2px}
+main{min-width:0;padding:0 clamp(22px,3.3vw,56px);max-width:1720px;width:100%;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;height:69px;border-bottom:1px solid var(--border);font-weight:650;color:var(--muted);font-size:14px}
+.currency{padding:4px 8px;border:1px solid #cfd9eb;border-radius:6px;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#344766;background:#f9fbff}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:30px 0 22px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3vw,43px);line-height:1.1;letter-spacing:-.038em;font-weight:760}
+h2{font-size:20px;letter-spacing:-.018em}
+h3{font-size:16px}
+.head p,.panel p,.muted{color:var(--muted);line-height:1.5}
+.head p{margin-top:10px}
+.source{display:inline-block;flex:0 0 auto;margin-bottom:2px;font-size:14px;font-weight:650}
+.panel,.metric{background:var(--white);border:1px solid var(--border);border-radius:13px;box-shadow:0 1px 3px #23345e08}
+.filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px 22px;padding:15px 18px;margin-bottom:17px}
+label.field{display:flex;flex-direction:column;gap:6px;min-width:174px;color:var(--muted);font-size:14px;font-weight:620}
+select,input[type=number],input[type=date],input[type=text]{padding:9px 12px;border:1px solid #c5d2e5;background:#fbfcff;color:var(--ink);border-radius:7px;min-height:42px;max-width:100%}
+select{appearance:none;padding-right:35px;background-image:linear-gradient(45deg,transparent 50%,#52637d 50%),linear-gradient(135deg,#52637d 50%,transparent 50%);background-position:calc(100% - 15px) 18px,calc(100% - 10px) 18px;background-size:5px 5px;background-repeat:no-repeat}
+.field input{width:100%}
+.segment{display:flex;gap:6px;flex-wrap:wrap}
+button,.segment button{background:#fff;color:var(--blue-ink);padding:8px 12px;border:1px solid #cbd7ed;border-radius:7px;min-height:40px;font-weight:650}
+button:hover{background:#edf1ff}
+.segment button[aria-pressed=true]{background:#e9edff;border-color:#b3bff8;color:#283799}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 19px}
+.metric{padding:16px 16px 14px;min-width:0}
+.metric-label{display:block;color:#4d5d75;font-size:14px;line-height:1.25;min-height:18px;font-weight:650}
+.metric-value{display:block;font-variant-numeric:tabular-nums;font-size:clamp(20px,2.08vw,31px);font-weight:750;letter-spacing:-.045em;margin:7px 0 6px;overflow-wrap:anywhere}
+.metric-sub{font-size:13px;line-height:1.4;color:var(--muted)}
+.positive{color:var(--teal)}.negative{color:var(--red)}.attention{color:var(--orange)}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(275px,1fr);gap:15px;align-items:stretch;margin-bottom:19px}
+.grid > .panel,.panel.pad{padding:18px 20px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:13px}
+.panel-head .muted{font-size:13px}
+.panel h2 + p{margin-top:7px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font-size:13px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{height:9px;width:9px;border-radius:2px;display:inline-block;flex-shrink:0}
+.dot.blue,.bar.blue{background:var(--blue)} .dot.teal,.bar.teal{background:#159e8f}
+.dot.soft,.bar.soft{background:#aebcf3} .dot.orange,.bar.orange{background:#f0aa72}
+.plot-wrap{overflow-x:auto;padding-bottom:1px}
+.plot{display:grid;position:relative;grid-template-columns:repeat(var(--columns),minmax(54px,1fr));min-width:var(--plot-min);min-height:168px;margin-top:11px;background:repeating-linear-gradient(to top,#e7edf6 0 1px,transparent 1px 37px);background-size:100% 148px;background-repeat:no-repeat}
+.bar-group{height:149px;position:relative;display:flex;justify-content:center;gap:4px;min-width:0}
+.bar-group.current{background:#e9edff7a;border-radius:6px 6px 0 0}
+.bar{position:relative;width:min(23px,28%);border-radius:4px 4px 1px 1px;align-self:end;bottom:var(--bottom);height:var(--height)}
+.plot-label{text-align:center;color:var(--muted);padding:5px 2px;font-size:12px;font-weight:650;min-height:25px}
+.axis-zero{position:absolute;pointer-events:none;top:var(--zero);height:1px;width:100%;background:#bcc9dc;z-index:1}
+.summary-list{display:grid;gap:0;margin:6px 0 0}
+.summary-list div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eaf0f6}
+.summary-list div:last-child{border:0}
+dt{color:var(--muted);font-size:14px;line-height:1.35}dd{margin:0;text-align:right;font-weight:670;font-variant-numeric:tabular-nums}
+.table-panel{margin:0 0 18px;overflow:hidden}
+.table-panel>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 19px}
+.table-scroll{overflow:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:9px 15px;border-bottom:1px solid #e7edf5;white-space:nowrap}
+thead th{background:#edf2fb;color:#364764;font-size:13px}
+tbody th{font-weight:520}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:165px}
+tr:last-child> *{border-bottom:0}
+tr.total> *{font-weight:730;background:#f0f4ff}
+tr.group> *{font-weight:690;background:#f7f9fd}
+tr.child th{padding-left:30px;color:var(--muted)}
+.table-note{padding:11px 17px;color:var(--muted);font-size:13px;line-height:1.4;border-top:1px solid var(--border)}
+.info{padding:12px 15px;border:1px solid #d8e1f2;border-left:3px solid #8e9dea;background:#edf2ff;border-radius:8px;color:#334664;line-height:1.5;font-size:14px;margin:0 0 16px}
+.info.warn{background:#fff5e9;border-color:#efd7b9;border-left-color:#e5a45a;color:#783e1e}
+.info p+p{margin-top:5px}
+input[type=range]{width:100%;accent-color:var(--blue);margin:12px 0 3px;min-height:27px}
+.forecast-control{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:17px}
+.range-labels{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.student-box{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.student-box input{width:86px;font-weight:700}
+.preset{margin-top:11px}
+.callout-number{display:block;font-size:23px;font-weight:730;letter-spacing:-.025em;margin-top:8px}
+.fold{margin-bottom:15px}
+.fold>summary{padding:13px 17px;color:var(--blue-ink);font-weight:650}
+.fold>div{padding:0 17px 12px}
+.day-button{color:var(--blue-ink);background:transparent;border:0;padding:3px 2px;text-decoration:underline;text-underline-offset:3px;font-weight:680;min-height:32px}
+.day-detail>td{text-align:left;background:#f7f9fe;white-space:normal}
+.day-detail ul{margin:0;padding-left:18px;line-height:1.55}
+.note-inline{font-size:13px;color:var(--muted)}
+.control-expander{padding:14px 18px;margin-bottom:16px;display:flex;align-items:end;gap:15px 24px;flex-wrap:wrap}
+.switch{display:flex;align-items:center;gap:8px;min-height:42px;font-size:14px;color:var(--ink);font-weight:630}
+input[type=checkbox]{accent-color:var(--blue);width:19px;height:19px}
+.adjust{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:12px}
+.adjust label{min-width:130px}
+.adjust button{margin-bottom:1px}
+.remove{min-height:32px;padding:4px 7px;font-size:13px}
+.foot{padding:15px 0 24px;color:var(--muted);font-size:13px}
+.foot span{margin:0 6px}
+.skip{position:fixed;left:10px;top:10px;transform:translateY(-200%);background:white;padding:10px;z-index:5}.skip:focus{transform:none}
+@media(max-width:1140px){.shell{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding-inline:12px}.nav a{font-size:13px}.grid{grid-template-columns:minmax(0,1.5fr) minmax(235px,1fr)}.metric{padding-inline:12px}}
+@media(max-width:920px){.shell{display:block}.sidebar{height:auto;padding:13px 18px 8px}.brand{margin:0 0 9px}.sidebar-foot{display:none}.nav{display:flex;overflow-x:auto;gap:4px}.nav a{white-space:nowrap;min-height:40px;padding:8px 9px}.nav-icon{width:16px}.top{height:47px}}
+@media(max-width:650px){main{padding-inline:13px}.sidebar{padding-inline:11px}.nav a{font-size:13px}.nav-icon{display:none}.head{align-items:flex-start;flex-direction:column;gap:8px;margin:22px 0 15px}.head p{font-size:14px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:11px 10px}.grid{grid-template-columns:1fr}.filters{gap:10px;padding:12px}.filters .field{min-width:138px;flex:1}.grid > .panel,.panel.pad{padding:14px}.forecast-control{gap:8px}.table-panel>header{padding-inline:12px}th,td{padding-inline:9px}.top{height:43px}}
+.fold > .table-panel{padding:0;margin:0 11px 11px;box-shadow:none}
+@media(max-width:650px){
+  .nav{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+  .nav a{min-height:34px;white-space:normal}
+  .control-expander{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding:12px}
+  .control-expander>div,.control-expander>.switch{grid-column:1/-1}
+  .control-expander label.field{min-width:0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">К отчёту</a>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>НМП</strong><span>Финансы</span></div></div>
+    <nav class="nav" aria-label="Финансовые отчёты">
+      <a href="#pnl"><span class="nav-icon" aria-hidden="true">▥</span>ОПиУ · факт</a>
+      <a href="#cf"><span class="nav-icon" aria-hidden="true">≋</span>ДДС · факт</a>
+      <a href="#forecast"><span class="nav-icon" aria-hidden="true">⇧</span>Прогноз 5.0</a>
+      <a href="#calendar"><span class="nav-icon" aria-hidden="true">▦</span>Платёжный календарь</a>
+    </nav>
+    <div class="sidebar-foot"><span>Нейро Медиа Продакшн</span><small>Срез на 26.11.2026</small></div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div class="top"><div>Управленческий учёт</div><div class="currency">BYN</div></div>
+    <div id="view"></div>
+    <footer class="foot">НМП <span>·</span> Версия 1</footer>
+  </main>
+</div>
+<script type="application/json" id="data">{"pnl":{"projects":["Поток 1.0","Поток 2.0","Поток 3.0","Практикум 3.0","Поток 4.0","Поток 5.0","Общие"],"lines":[{"r":4,"label":"ОПЕРАЦИОННАЯ ДЕЯТЕЛЬНОСТЬ","v":[17044.823,38641.94531,48296.45704000001,0,201873.45325999943,-7971.03,-3404.6450000000004]},{"r":6,"label":"Выручка","v":[17122.823,49473.7392,71000.59168000001,null,263755.11617999943,0,0]},{"r":7,"label":"в т.ч. Практикум","v":[null,null,1492.0000000000002,null,2831.709999999999,null,null]},{"r":8,"label":"Количество учеников","v":[5,23,22,null,106,null,null]},{"r":9,"label":"Средний чек","v":[3424.5646,2151.032139130435,3227.2996218181825,null,2488.2558130188627,null,null]},{"r":10,"label":"Доля прямых затрат в Выручке","v":[0.004555323616905927,0.2189402714480898,0.3197738793829724,null,0.23461786757443945,null,null]},{"r":11,"label":"Прямые операционные расходы","v":[78,10831.793890000003,22704.13464,0,61881.662919999995,7971.03,3404.6450000000004]},{"r":12,"label":"Приглашенные эксперты","v":[0,0,0,0,0,0,0]},{"r":13,"label":"Продюсер","v":[0,1850,0,0,0,0,0]},{"r":14,"label":"Процент за продажи","v":[0,0,958,0,0,0,0]},{"r":15,"label":"Комиссия агента","v":[0,1167.8,3136.0000000000005,0,9272.0894,0,0]},{"r":16,"label":"Компенсация процентов банку по рассрочке","v":[0,3142.8600000000006,5368.429999999999,0,24087.39992,0,0]},{"r":17,"label":"Органический контент","v":[0,425.47,1772.2600000000002,0,368.2835,0,0]},{"r":18,"label":"Дизайнер","v":[0,0,829,0,188.28350000000003,0,0]},{"r":19,"label":"Сценарии","v":[0,0,185,0,0,0,0]},{"r":20,"label":"Фотосессия","v":[0,138.72,451.16,0,0,0,0]},{"r":21,"label":"СММ","v":[0,0,0,0,0,0,0]},{"r":22,"label":"Монтаж","v":[0,286.75,307.1,0,180,0,0]},{"r":23,"label":"Рекламный контент","v":[0,2595.2200000000003,4323.75,0,19820.480000000003,7881.03,2913.3450000000003]},{"r":24,"label":"Монтаж","v":[0,375.70000000000005,1083.75,0,549.1,0,0]},{"r":25,"label":"СММ","v":[0,0,0,0,0,0,0]},{"r":26,"label":"Таргет","v":[0,2219.52,3240,0,18732.980000000003,7881.03,2913.3450000000003]},{"r":27,"label":"Внешняя реклама","v":[0,0,0,0,538.4,0,0]},{"r":28,"label":"Затраты на обучение","v":[0,1154.955,2286.576,0,4918.92,0,0]},{"r":29,"label":"Бонусы ученикам","v":[0,675.324,1560.118,0,4747.91,0,0]},{"r":30,"label":"Монтаж уроков","v":[0,214.6,40.7,0,45,0,0]},{"r":31,"label":"Нейросети для обучения","v":[0,43.771,575.1279999999999,0,0,0,0]},{"r":32,"label":"Платформа обучения","v":[0,221.26,110.63,0,126.01,0,0]},{"r":33,"label":"Дизайн","v":[0,0,0,0,0,0,0]},{"r":34,"label":"Платформы и сервисы","v":[78,495.48888999999997,4859.118640000001,0,3414.4901,90,491.3]},{"r":35,"label":"АМО","v":[0,0,767.639,0,111.7881,0,0]},{"r":36,"label":"ИИ-менеджер","v":[0,0,3506.3,0,1409.0835,0,0]},{"r":37,"label":"Прочие сервисы","v":[78,495.48888999999997,585.17964,0,1893.6185,90,491.3]},{"r":38,"label":"Прямые ОР на 1 чел","v":[null,470.9475604347827,1032.00612,null,2812.80286,null,null]},{"r":39,"label":"Маржа","v":[17044.823,38641.94531,48296.45704000001,0,201873.45325999943,-7971.03,-3404.6450000000004]},{"r":40,"label":"Маржа на 1 чел","v":[null,1680.0845786956522,2099.84595826087,0,8777.106663478236,-346.56652173913045,-148.02804347826088]},{"r":41,"label":"Маржинальность (рент-сть), %","v":[0.9954446763830941,0.7810597285519102,0.6802261206170275,0,0.7653821324255605,0,0]},{"r":42,"label":"Доля общих операционных затрат в Выручке","v":[0.5915717869652685,0.2105712442288979,0.2878967557358812,null,0.24667983484952674,null,null]},{"r":43,"label":"Общие операционные расходы","v":[10129.378999999999,10417.74682,20440.840000000004,0,65063.0685,0,3910.05023]},{"r":44,"label":"Расходы на персонал","v":[341.14,8173.9941,18852.460000000003,0,56072.69,0,2753.8]},{"r":45,"label":"Подбор персонала","v":[0,72.25,0,0,810.38,0,0]},{"r":46,"label":"ЗП Сотрудники в проекте","v":[341.14,1664.64,5450,0,408.92999999999995,0,0]},{"r":47,"label":"ЗП Административно-управленческий персонал","v":[0,0,209.42,0,575.83,0,0]},{"r":48,"label":"Выплаты самозанятым","v":[0,6419,13024.2,0,45171.65,0,2739]},{"r":49,"label":"Бонусы сотрудникам","v":[0,0,0,0,45,0,0]},{"r":50,"label":"Подоходный налог","v":[0,0,2.93,0,8456.08,0,0]},{"r":51,"label":"ФСЗН","v":[0,0,165.91,0,604.82,0,0]},{"r":52,"label":"Обучение сотрудников","v":[0,18.1041,0,0,0,0,14.8]},{"r":53,"label":"Аутсорсинг","v":[0,1600,1175,0,5260,0,0]},{"r":54,"label":"Бухгалтер","v":[0,1600,500,0,3950,0,0]},{"r":55,"label":"Финансист","v":[0,0,555,0,1110,0,0]},{"r":56,"label":"Юрист","v":[0,0,120,0,200,0,0]},{"r":57,"label":"Выплаты по партнерским программам","v":[0,0,0,0,65.4585,0,0]},{"r":58,"label":"Канцелярия и печать","v":[0,0,252,0,0,0,0]},{"r":59,"label":"Командировочные расходы","v":[0,101.99383,0,0,200,0,0]},{"r":60,"label":"Аренда","v":[0,400,0,0,175,0,0]},{"r":61,"label":"Комиссии банка","v":[0.9249999999999999,0,0,0,1380.92,0,471.5977]},{"r":62,"label":"Малоценное оборудование","v":[0,50,0,0,50,0,259]},{"r":63,"label":"Неопознанные расходы","v":[9546.813999999998,76.21889,0,0,0,0,296.30857999999995]},{"r":64,"label":"Прочие расходы","v":[240.5,15.54,0,0,1749,0,39.34395]},{"r":65,"label":"Налоги и пошлины прочие","v":[0,0,161.38,0,110,0,90]},{"r":66,"label":"ООР на 1 чел","v":[null,452.9455139130435,888.7321739130437,0,2828.8290652173914,0,170.00218391304347]},{"r":67,"label":"Операционная прибыль (EBITDA)","v":[6915.444000000001,28224.198490000002,27855.617040000005,0,136810.38475999943,-7971.03,-7314.69523]},{"r":69,"label":"Рентабельность по EBITDA, %","v":[0.4038728894178256,0.5704884843230124,0.3923293648811463,0,0.5187022975760338,0,0]},{"r":71,"label":"Прочие доходы / расходы","v":[0,0,-9796.64,0,-15825.306970799966,0,31.28165]},{"r":72,"label":"Доходы","v":[0,0,0,0,0,0,31.28165]},{"r":73,"label":"% на остаток по счету","v":[0,0,0,0,0,0,31.28165]},{"r":74,"label":"Расходы","v":[0,0,9796.64,0,15825.306970799966,0,0]},{"r":75,"label":"Налог УСН","v":[0,0,9796.64,0,15825.306970799966,0,0]},{"r":76,"label":"Чистая прибыль","v":[6915.444000000001,28224.198490000002,18058.977040000005,0,120985.07778919947,-7971.03,-7283.41358]},{"r":77,"label":"Рентабельность по ЧП, %","v":[0.4038728894178256,0.5704884843230124,0.25434966966742895,0,0.4587022975760338,0,0]},{"r":78,"label":"ЧП на 1 чел","v":[null,1227.1390647826088,820.862592727273,null,1141.3686583886742,null,null]},{"r":80,"label":"Все расходы на 1 чел","v":[null,923.8930743478261,2406.437029090909,null,1346.8871546301882,null,null]},{"r":82,"label":"Благотворительность","v":[0,0,0,0,0,0,0]},{"r":84,"label":"Выплата дивидендов","v":[0,0,0,0,129543,0,0]},{"r":85,"label":"НДС","v":[0,0,837.12,0,0,0,0]},{"r":86,"label":"ПН на дивиденды","v":[0,0,0,0,19357,0,0]}]},"cf":{"months":{"2026-02":{"n":6438.537,"o":2659.6460400000005,"nLines":{"% на остаток по счету":18.5,"Расходы на персонал / Обучение сотрудников":0.037,"Взнос собственника":500,"Оплата обучения / Поток 1.0":5920},"oLines":{"Расходы на персонал / Обучение сотрудников":18.141099999999998,"Прочие расходы":15.54,"Органический контент / Монтаж":109.15,"Платформы и сервисы / Прочие сервисы":26.9656,"Неопознанные расходы":1109.593,"расходы агентства":899.2479999999999,"Подбор персонала":77.50834,"Аренда":400,"Комиссии банка":3.5},"count":24},"2026-03":{"n":18809.410999999996,"o":11433.709809999997,"nLines":{"% на остаток по счету":0.148,"Прочие поступления":240.5,"Оплата обучения / Поток 1.0":11202.823,"Оплата обучения / Поток 2.0":7365.94},"oLines":{"Органический контент / Монтаж":53.65,"расходы агентства":3326.1890000000003,"Неопознанные расходы":5824.983999999999,"Комиссии банка":18.72681,"Затраты на обучение / Бонусы ученикам":62.529999999999994,"Аутсорсинг / Бухгалтер":500,"Прочие расходы":240.5,"Малоценное оборудование":50,"Органический контент / Фотосессия":138.72,"Затраты на обучение / Монтаж уроков":74,"Рекламный контент / Таргет":722.5,"Платформы и сервисы / Прочие сервисы":78,"Рекламный контент / Монтаж":271.66,"Расходы на персонал / Подбор персонала":72.25},"count":48},"2026-04":{"n":32117.516219999998,"o":8044.497119999999,"nLines":{"Оплата обучения / Поток 2.0":32015.86797,"Прочие поступления":101.64824999999999},"oLines":{"Неопознанные расходы":1208.42,"Комиссии банка":15.576999999999996,"Органический контент / Монтаж":123.95,"Затраты на обучение / платформа обучения":110.63,"расходы агентства":1785.62,"Рекламный контент / Монтаж":104.04,"Платформы и сервисы / Прочие сервисы":584.12329,"Затраты на обучение / Бонусы ученикам":569.023,"Расходы на персонал / Выплаты самозанятым":1822,"Вывод собственника":85.10000000000001,"Командировочные расходы":101.99383,"Рекламный контент / Таргет":1497.02,"Затраты на обучение / Монтаж уроков":37},"count":69},"2026-05":{"n":29231.195120000004,"o":19257.029499999997,"nLines":{"% на остаток по счету":3.3011399999999997,"Оплата обучения / Поток 2.0":4598.39398,"Оплата обучения / Поток 3.0":24629.5},"oLines":{"Расходы на персонал / Вывод собственника":6230,"Затраты на обучение / Бонусы ученикам":43.771,"Вывод собственника":4921,"Комиссии банка":87.40544999999999,"Расходы на персонал / ЗП Сотрудники в проекте":1664.64,"Затраты на обучение / платформа обучения":110.63,"Платформы и сервисы / Прочие сервисы":388.15299999999996,"Прочие расходы":104.10105,"Аутсорсинг / Бухгалтер":1100,"Расходы на персонал / Выплаты самозанятым":2350,"Затраты на обучение / Монтаж уроков":103.6,"Рекламный контент / Монтаж":361.25,"Расходы на персонал / Обучение сотрудников":14.763,"рекламный контент / Таргет":1468.345,"Органический контент / Фотосессия":150,"органический контент / Фотосессия":115.60000000000001,"Затраты на обучение / Нейросети для обучения":43.771},"count":62},"2026-06":{"n":25755.51164,"o":20579.59088,"nLines":{"% на остаток по счету":8.25544,"Оплата обучения / Поток 2.0":1054.13,"Оплата обучения / Практикум 3.0":1461.4700000000003,"Оплата обучения / Поток 3.0":23231.656199999998},"oLines":{"Затраты на обучение / Монтаж уроков":22.2,"Платформы и сервисы / Прочие сервисы":404.1884,"Затраты на обучение / Нейросети для обучения":131.313,"Комиссии банка":102.513,"Неопознанные расходы":1358.9855799999998,"Аутсорсинг / Бухгалтер":500,"Расходы на персонал / Выплаты самозанятым":5234,"Затраты на обучение / платформа обучения":110.63,"Прочие расходы":39.282900000000005,"органический контент / Фотосессия":27.75,"Вывод собственника":225.7,"Органический контент / Фотосессия":83.81,"Органический контент / Монтаж":44.4,"Органический контент / Дизайнер":74,"Расходы на персонал / Вывод собственника":9061,"Рекламный контент / Таргет":630,"Расходы на персонал / ЗП Сотрудники в проекте":341.14,"Рекламный контент / Монтаж":722.5,"Платформы и сервисы / АМО":266.178,"рекламный контент / Таргет":1200},"count":110},"2026-07":{"n":12693.550319999998,"o":24027.032679999997,"nLines":{"Оплата обучения / Поток 2.0":128.7692,"% на остаток по счету":1.07152,"Взнос собственника":925,"Оплата обучения / Практикум 3.0":30.53,"Оплата обучения / Практикум 4.0":31.28,"Оплата обучения / Возврат":-1000,"Оплата обучения / Поток 3.0":10067.2196,"Оплата обучения / Поток 4.0":2509.68},"oLines":{"Налог УСН":3205.73,"Затраты на обучение / Бонусы ученикам":703.8879999999999,"Органический контент / Монтаж":48.099999999999994,"Расходы на персонал / Выплаты самозанятым":8443,"Платформы и сервисы / Платформа обучения":258.26,"Аутсорсинг / Юрист":120,"Комиссии банка":244.80044,"Затраты на обучение / Монтаж уроков":18.5,"Прочие расходы":115.60000000000001,"Платформы и сервисы / Прочие сервисы":156.97824,"Аутсорсинг / Финансист":555,"Малоценное оборудование":259,"органический контент / Монтаж":214.6,"органический контент / Фотосессия":74,"рекламный контент / Таргет":1410,"Процент за продажи":958,"Платформы и сервисы / АМО":501.461,"Органический контент / Дизайнер":755,"Платформы и сервисы / ИИ-менеджер":3506.3,"Затраты на обучение / Нейросети для обучения":443.815,"Продюсер":1850,"органический контент / Сценарии":185},"count":76},"2026-08":{"n":46627.74433,"o":50289.1905,"nLines":{"оплата обучения / поток 4.0":3031,"% на остаток по счету":0.005549999999999999,"оплата обучения / Поток 4.0":19863.63,"Оплата обучения / Поток 3.0":16205.208779999999,"Взнос собственника":563.5500000000001,"Оплата обучения / Практикум 4.0":2124.35,"Расходы на персонал / Выплаты самозанятым":1,"Оплата обучения / Поток 4.0":4839},"oLines":{"Расходы на персонал / ЗП Сотрудники в проекте":5450,"Расходы на персонал / Выплаты самозанятым":3710.2000000000003,"Расходы на персонал / ЗП Административно-управленческий персонал":209.42,"Расходы на персонал / ФСЗН":165.91,"Расходы на персонал / Подоходный налог":3122.93,"Платформы и сервисы / ИИ-менеджер":1409.0835,"Затраты на обучение / Бонусы ученикам":856.2299999999999,"Налоги и пошлины прочие":90,"Комиссии банка":175.85000000000002,"Аутсорсинг / Бухгалтер":1000,"Взнос собственника":584,"Выдача беспроцентного займа":24000,"Платформы и сервисы":538.6400000000001,"Расходы на персонал / Подбор персонала":320.51,"Платформы и сервисы / Прочие сервисы":465.72349999999994,"Аутсорс финансист":520.2,"Рекламный контент / Таргет":5317.6,"Рекламный контент / Монтаж":404.6,"Затраты на обучение / Платформа обучения":26.01,"Прочие расходы":1734,"Органический контент / Дизайнер":188.28350000000003},"count":147},"2026-10":{"n":152501.26106000005,"o":119274.605,"nLines":{"Оплата обучения / Поток 4.0":152442.26106000005,"Расходы на персонал / Выплаты самозанятым":259,"оплата обучения / Возврат":-200},"oLines":{"Налог УСН":6590.91,"Приглашенный спикер":1850,"Расходы на персонал / Выплаты самозанятым":8202.310000000001,"Расходы на персонал / ФСЗН":511.86,"Налоги и пошлины прочие":161.38,"ПН на дивиденды":11557,"Выплата дивидендов":77343,"НДС":837.12,"Корпоративные мероприятия":1811.2350000000001,"Рекламный контент / Дизайнер":606.9,"Расходы на персонал / Бонусы сотрудникам":45,"Комиссии банка":528.13,"Рекламный контент":1242.7,"Платформы и сервисы":336.33,"Платформы и сервисы / Прочие сервисы":1021.8299999999999,"Аутсорсинг / Бухгалтер":850,"Расходы на персонал / Подоходный налог":136.08,"Расходы на персонал / ЗП Сотрудники в проекте":262.35,"Расходы на персонал / ЗП Административно-управленческий персонал":475.83000000000004,"Приглашённые эксперты":100,"Монтаж":300,"Затраты на обучение / Платформа обучения":100,"Затраты на обучение / Бонусы ученикам":2979.23,"Выдача беспроцентного займа":50,"Расходы на персонал / Подбор персонала":250,"Прочие расходы":15,"Аутсорсинг / Финансист":1110,"Налоги, кроме ЗП / НДС":0.41},"count":299},"2026-09":{"n":45962.30270000001,"o":81536.26549999998,"nLines":{"Оплата обучения / Поток 4.0":28786.852000000003,"оплата обучения / Поток 4.0":7763.23,"Оплата обучения / Поток 3.0":5777.0007000000005,"Оплата обучения / Практикум 4.0":3608.5399999999986,"Комиссии банка":26.68},"oLines":{"Расходы на персонал / Выплаты самозанятым":7951,"Вывод собственника":3460,"Расходы на персонал / ЗП Административно-управленческий персонал":100,"Расходы на персонал / Подоходный налог":5200,"Комиссии банка":349.00000000000006,"Расходы на персонал / ФСЗН":92.96,"Рекламный контент / Таргет":14860.380000000001,"Платформы и сервисы / Прочие сервисы":417.625,"Дизайнер реклама":1066,"Расходы на персонал / Подбор персонала":239.87,"Канцелярия и печать":252,"Рекламный контент / Монтаж":144.5,"Налоги и пошлины прочие":110,"Налог УСН":350,"Выдача беспроцентного займа":40265.28,"Аутсорсинг / Бухгалтер":1200,"Платформы и сервисы":645.827,"Органический контент / Монтаж":180,"Монтаж":100,"Командировочные расходы":200,"Малоценное оборудование":50,"Оплата обучения / Поток 4.0":2622.95,"Расходы на персонал / ЗП Сотрудники в проекте":146.57999999999998,"Аутсорсинг / Юрист":200,"Выплаты по партнерским программам":65.4585,"Аренда":175,"Рекламный контент / Дизайнер":515.865,"Рекламный контент / Внешняя реклама":538.4,"Неопознанные расходы":37.57},"count":137},"2026-11":{"n":11534.932,"o":79330.90706,"nLines":{"Оплата обучения / Поток 4.0":11534.932},"oLines":{"Затраты на обучение / Монтаж уроков":45,"Платформы и сервисы / АМО":111.7881,"Затраты на обучение / Бонусы ученикам":1768.68,"Без статьи":2200,"Комиссии банка":327.94,"ПН на дивиденды":7800,"Выплата дивидендов":52200,"Расходы на персонал / Выплаты самозанятым":4641.34,"Платформы и сервисы":498.12896,"Аутсорсинг / Бухгалтер":900,"Рекламный контент / Дизайнер":867,"Платформы и сервисы / Прочие сервисы":90,"Рекламный контент / Таргет":7881.03},"count":39}},"last":"2026-11-14","noDate":80,"internal":43},"budget":{"base":100,"revenue":321098.12814974796,"tax":0.06,"direct":147480.944190896,"overhead":29489.21778257739,"profit":124862.0784872897,"otherPlan":{"students":120,"revenue":385317.7537796976,"profit":160466.51273656645},"groups":[{"label":null,"type":"direct","lines":[{"label":"Компенсация процентов банку по рассрочке","r":53,"v":23119.06522678185,"variable":true},{"label":"Комиссия агента","r":54,"v":12843.92512598992,"variable":true}]},{"label":"Органический контент · Reels","type":"direct","lines":[{"label":"Сценарии","r":59,"v":2947.8773773569815,"variable":true},{"label":"Монтаж","r":60,"v":8843.632132070945,"variable":true}]},{"label":"Органический контент · YouTube","type":"direct","lines":[{"label":"Дизайнер","r":62,"v":300,"variable":false},{"label":"Фотосессия","r":63,"v":300,"variable":false},{"label":"Сценарии","r":65,"v":98.26257924523271,"variable":true},{"label":"Монтаж","r":66,"v":294.78773773569816,"variable":true}]},{"label":"Рекламный контент","type":"direct","lines":[{"label":"Монтаж","r":68,"v":1300.5,"variable":false},{"label":"Таргет","r":70,"v":38595.35621711621,"variable":true}]},{"label":"Затраты на обучение","type":"direct","lines":[{"label":"Бонусы ученикам","r":73,"v":5000,"variable":true},{"label":"Монтаж уроков","r":74,"v":454.54545454545456,"variable":true},{"label":"Нейросети для обучения","r":75,"v":454.54545454545456,"variable":true},{"label":"Платформа обучения","r":76,"v":502.8636363636364,"variable":false}]},{"label":"Платформы и сервисы","type":"direct","lines":[{"label":"АМО","r":79,"v":300,"variable":false},{"label":"ИИ-менеджер","r":80,"v":11314.111854068657,"variable":true},{"label":"Прочие сервисы","r":81,"v":877.76946,"variable":false}]},{"label":"Персонал · прямые расходы","type":"direct","lines":[{"label":"Менеджер отдела продаж","r":83,"v":21829.06522678185,"variable":true},{"label":"Директ-менеджер","r":84,"v":1204.1179805615548,"variable":true},{"label":"Маркетолог","r":85,"v":2141.699433276107,"variable":true},{"label":"Маркетолог","r":86,"v":10799.136069114471,"variable":true},{"label":"Кураторы","r":88,"v":2159.827213822894,"variable":false},{"label":"Куратор расширенный","r":89,"v":1799.8560115190785,"variable":false}]},{"label":"Персонал · общие расходы","type":"overhead","lines":[{"label":"Менеджер отдела продаж","r":95,"v":1290,"variable":false},{"label":"Директ-менеджер","r":98,"v":1935,"variable":false},{"label":"Директ-менеджер","r":101,"v":971.9222462203022,"variable":false},{"label":"Маркетолог","r":102,"v":3599.712023038157,"variable":false},{"label":"Ассистент","r":103,"v":8099.352051835853,"variable":false},{"label":"Таргетолог","r":104,"v":1350,"variable":false},{"label":"Подоходный налог","r":106,"v":419.25,"variable":false},{"label":"ФСЗН","r":107,"v":1128.75,"variable":false}]},{"label":"Аутсорсинг","type":"overhead","lines":[{"label":"Бухгалтер","r":111,"v":2400,"variable":false},{"label":"Финансист","r":112,"v":3239.740820734341,"variable":false},{"label":"Юрист","r":113,"v":900,"variable":false}]},{"label":"Сервисы · общие расходы","type":"overhead","lines":[{"label":"Прочие сервисы","r":117,"v":1350,"variable":false}]},{"label":null,"type":"overhead","lines":[{"label":"Аренда","r":119,"v":1200,"variable":false},{"label":"Комиссии банка","r":120,"v":1605.49064074874,"variable":true}]}]},"cal":{"events":[{"date":"2026-12-09","label":"ЗП Административно-управленческий персонал","amount":425.83,"owner":false,"note":"По историческим датам"},{"date":"2026-12-23","label":"ЗП Административно-управленческий персонал","amount":50,"owner":false,"note":"По историческим датам"},{"date":"2026-12-09","label":"ЗП Сотрудники в проекте","amount":162.35,"owner":false,"note":"По историческим датам"},{"date":"2026-12-23","label":"ЗП Сотрудники в проекте","amount":100,"owner":false,"note":"По историческим датам"},{"date":"2026-12-03","label":"Бонусы сотрудникам","amount":45,"owner":false,"note":"По факту потребности"},{"date":"2026-12-09","label":"Подоходный налог","amount":136.08,"owner":false,"note":"В день выплаты дохода"},{"date":"2026-12-09","label":"ФСЗН","amount":511.86,"owner":false,"note":"При ежемесячной уплате"},{"date":"2026-12-23","label":"Выдача беспроцентного займа","amount":50,"owner":false,"note":"В октябре по банку — аванс"},{"date":"2026-12-24","label":"Аренда","amount":175,"owner":false,"note":"Уточнить по договору"},{"date":"2026-12-09","label":"Бухгалтер","amount":850,"owner":false,"note":"Сверить со счётом"},{"date":"2026-12-28","label":"Финансист","amount":1110,"owner":false,"note":"Сверить со счётом"},{"date":"2026-12-15","label":"Юрист","amount":200,"owner":false,"note":"Сверить со счётом"},{"date":"2026-12-02","label":"Выплаты самозанятым","amount":200,"owner":false,"note":"По историческим датам"},{"date":"2026-12-04","label":"Выплаты самозанятым","amount":900,"owner":false,"note":"По историческим датам"},{"date":"2026-12-07","label":"Выплаты самозанятым","amount":3800,"owner":false,"note":"По историческим датам"},{"date":"2026-12-09","label":"Выплаты самозанятым","amount":1569.4,"owner":false,"note":"По историческим датам"},{"date":"2026-12-15","label":"Выплаты самозанятым","amount":632.91,"owner":false,"note":"По историческим датам"},{"date":"2026-12-18","label":"Выплаты самозанятым","amount":1100,"owner":false,"note":"По историческим датам"},{"date":"2026-12-24","label":"Подбор персонала","amount":175,"owner":false,"note":"По историческим датам"},{"date":"2026-12-28","label":"Подбор персонала","amount":75,"owner":false,"note":"По историческим датам"},{"date":"2026-12-03","label":"Комиссии банка","amount":27.64,"owner":false,"note":"По числам списания"},{"date":"2026-12-08","label":"Комиссии банка","amount":40,"owner":false,"note":"По числам списания"},{"date":"2026-12-09","label":"Комиссии банка","amount":27.46,"owner":false,"note":"По числам списания"},{"date":"2026-12-13","label":"Комиссии банка","amount":10.79,"owner":false,"note":"По числам списания"},{"date":"2026-12-21","label":"Комиссии банка","amount":392.22,"owner":false,"note":"По числам списания"},{"date":"2026-12-27","label":"Комиссии банка","amount":1,"owner":false,"note":"По числам списания"},{"date":"2026-12-30","label":"Комиссии банка","amount":29.02,"owner":false,"note":"По числам списания"},{"date":"2026-12-02","label":"Канцелярия и печать","amount":252,"owner":false,"note":"По факту потребности"},{"date":"2026-12-10","label":"Командировочные расходы","amount":200,"owner":false,"note":"По факту потребности"},{"date":"2026-12-02","label":"Корпоративные мероприятия","amount":200,"owner":false,"note":"По факту потребности"},{"date":"2026-12-07","label":"Корпоративные мероприятия","amount":43.35,"owner":false,"note":"По факту потребности"},{"date":"2026-12-09","label":"Корпоративные мероприятия","amount":100,"owner":false,"note":"По факту потребности"},{"date":"2026-12-11","label":"Корпоративные мероприятия","amount":134.39,"owner":false,"note":"По факту потребности"},{"date":"2026-12-14","label":"Корпоративные мероприятия","amount":900,"owner":false,"note":"По факту потребности"},{"date":"2026-12-16","label":"Корпоративные мероприятия","amount":433.5,"owner":false,"note":"По факту потребности"},{"date":"2026-12-11","label":"Малоценное оборудование","amount":50,"owner":false,"note":"По факту потребности"},{"date":"2026-12-24","label":"Прочие расходы","amount":15,"owner":false,"note":"По факту потребности"},{"date":"2026-12-29","label":"Неопознанные расходы","amount":37.57,"owner":false,"note":"По факту потребности"},{"date":"2026-12-17","label":"АМО","amount":279.46,"owner":false,"note":"По числам списания"},{"date":"2026-12-24","label":"АМО","amount":222,"owner":false,"note":"По числам списания"},{"date":"2026-12-04","label":"ИИ-менеджер","amount":296,"owner":false,"note":"По факту потребности"},{"date":"2026-12-18","label":"ИИ-менеджер","amount":289,"owner":false,"note":"По факту потребности"},{"date":"2026-12-21","label":"ИИ-менеджер","amount":246.08,"owner":false,"note":"По факту потребности"},{"date":"2026-12-22","label":"ИИ-менеджер","amount":578,"owner":false,"note":"По факту потребности"},{"date":"2026-12-07","label":"Платформы и сервисы","amount":336.33,"owner":false,"note":"По числам списания"},{"date":"2026-12-07","label":"Прочие сервисы","amount":63.58,"owner":false,"note":"По числам списания"},{"date":"2026-12-13","label":"Прочие сервисы","amount":361.25,"owner":false,"note":"По числам списания"},{"date":"2026-12-18","label":"Прочие сервисы","amount":25,"owner":false,"note":"По числам списания"},{"date":"2026-12-19","label":"Прочие сервисы","amount":450,"owner":false,"note":"По числам списания"},{"date":"2026-12-20","label":"Прочие сервисы","amount":35,"owner":false,"note":"По числам списания"},{"date":"2026-12-28","label":"Прочие сервисы","amount":87,"owner":false,"note":"По числам списания"},{"date":"2026-12-17","label":"Платформа обучения","amount":100,"owner":false,"note":"По числам списания"},{"date":"2026-12-19","label":"Нейросети для обучения","amount":73.82,"owner":false,"note":"По числам списания"},{"date":"2026-12-28","label":"Нейросети для обучения","amount":370,"owner":false,"note":"По числам списания"},{"date":"2026-12-21","label":"Бонусы ученикам","amount":430.25,"owner":false,"note":"По факту потребности"},{"date":"2026-12-22","label":"Бонусы ученикам","amount":554.88,"owner":false,"note":"По факту потребности"},{"date":"2026-12-23","label":"Бонусы ученикам","amount":817.87,"owner":false,"note":"По факту потребности"},{"date":"2026-12-24","label":"Бонусы ученикам","amount":1176.23,"owner":false,"note":"По факту потребности"},{"date":"2026-12-15","label":"Поток 4.0","amount":2622.95,"owner":false,"note":"Резерв на возвраты"},{"date":"2026-12-24","label":"Продюсер","amount":1850,"owner":false,"note":"По факту потребности"},{"date":"2026-12-10","label":"Приглашённые эксперты","amount":100,"owner":false,"note":"По факту потребности"},{"date":"2026-12-01","label":"Приглашенный спикер","amount":1850,"owner":false,"note":"По факту потребности"},{"date":"2026-12-16","label":"Процент за продажи","amount":91,"owner":false,"note":"По факту потребности"},{"date":"2026-12-18","label":"Процент за продажи","amount":867,"owner":false,"note":"По факту потребности"},{"date":"2026-12-21","label":"Выплаты по партнерским программам","amount":65.46,"owner":false,"note":"По факту потребности"},{"date":"2026-12-09","label":"Монтаж уроков","amount":18.5,"owner":false,"note":"По факту потребности"},{"date":"2026-12-14","label":"Монтаж","amount":300,"owner":false,"note":"По факту потребности"},{"date":"2026-12-03","label":"Дизайнер","amount":606.9,"owner":false,"note":"По факту потребности"},{"date":"2026-12-02","label":"Дизайнер реклама","amount":450,"owner":false,"note":"По факту потребности"},{"date":"2026-12-04","label":"Дизайнер реклама","amount":616,"owner":false,"note":"По факту потребности"},{"date":"2026-12-24","label":"Сценарии","amount":185,"owner":false,"note":"По факту потребности"},{"date":"2026-12-11","label":"Фотосессия","amount":74,"owner":false,"note":"По факту потребности"},{"date":"2026-12-04","label":"Рекламный контент","amount":289,"owner":false,"note":"По факту потребности"},{"date":"2026-12-11","label":"Рекламный контент","amount":953.7,"owner":false,"note":"По факту потребности"},{"date":"2026-12-24","label":"Внешняя реклама","amount":72.25,"owner":false,"note":"По факту потребности"},{"date":"2026-12-28","label":"Внешняя реклама","amount":365,"owner":false,"note":"По факту потребности"},{"date":"2026-12-29","label":"Внешняя реклама","amount":101.15,"owner":false,"note":"По факту потребности"},{"date":"2026-12-01","label":"Таргет","amount":2972.08,"owner":false,"note":"Равными долями по неделям"},{"date":"2026-12-08","label":"Таргет","amount":2972.0699999999997,"owner":false,"note":"Равными долями по неделям"},{"date":"2026-12-15","label":"Таргет","amount":2972.08,"owner":false,"note":"Равными долями по неделям"},{"date":"2026-12-22","label":"Таргет","amount":2972.0699999999997,"owner":false,"note":"Равными долями по неделям"},{"date":"2026-12-29","label":"Таргет","amount":2972.08,"owner":false,"note":"Равными долями по неделям"},{"date":"2026-12-08","label":"Вывод собственника","amount":2880,"owner":true,"note":"Только при решении"},{"date":"2026-12-30","label":"Вывод собственника","amount":580,"owner":true,"note":"Только при решении"},{"date":"2026-12-18","label":"Выплата дивидендов","amount":77343,"owner":true,"note":"Только при решении"},{"date":"2026-12-18","label":"ПН на дивиденды","amount":11557,"owner":true,"note":"Только при решении"}],"planArticles":[{"label":"ЗП Административно-управленческий персонал","amount":475.83,"basis":"Октябрь","note":"По историческим датам"},{"label":"ЗП Сотрудники в проекте","amount":262.35,"basis":"Октябрь","note":"По историческим датам"},{"label":"Бонусы сотрудникам","amount":45,"basis":"Октябрь","note":"По факту потребности"},{"label":"Подоходный налог","amount":136.08,"basis":"Октябрь","note":"В день выплаты дохода"},{"label":"ФСЗН","amount":511.86,"basis":"Октябрь","note":"При ежемесячной уплате"},{"label":"Выдача беспроцентного займа","amount":50,"basis":"Октябрь","note":"В октябре по банку — аванс"},{"label":"Аренда","amount":175,"basis":"Сентябрь","note":"Уточнить по договору"},{"label":"Бухгалтер","amount":850,"basis":"Октябрь","note":"Сверить со счётом"},{"label":"Финансист","amount":1110,"basis":"Октябрь","note":"Сверить со счётом"},{"label":"Юрист","amount":200,"basis":"Сентябрь","note":"Сверить со счётом"},{"label":"Выплаты самозанятым","amount":8202.31,"basis":"Октябрь","note":"По историческим датам"},{"label":"Подбор персонала","amount":250,"basis":"Октябрь","note":"По историческим датам"},{"label":"Комиссии банка","amount":528.13,"basis":"Октябрь","note":"По числам списания"},{"label":"Канцелярия и печать","amount":252,"basis":"Сентябрь","note":"По факту потребности"},{"label":"Командировочные расходы","amount":200,"basis":"Сентябрь","note":"По факту потребности"},{"label":"Корпоративные мероприятия","amount":1811.24,"basis":"Октябрь","note":"По факту потребности"},{"label":"Малоценное оборудование","amount":50,"basis":"Сентябрь","note":"По факту потребности"},{"label":"Прочие расходы","amount":15,"basis":"Октябрь","note":"По факту потребности"},{"label":"Неопознанные расходы","amount":37.57,"basis":"Сентябрь","note":"По факту потребности"},{"label":"АМО","amount":501.46,"basis":"Июль","note":"По числам списания"},{"label":"ИИ-менеджер","amount":1409.08,"basis":"Август","note":"По факту потребности"},{"label":"Платформы и сервисы","amount":336.33,"basis":"Октябрь","note":"По числам списания"},{"label":"Прочие сервисы","amount":1021.8299999999999,"basis":"Октябрь","note":"По числам списания"},{"label":"Платформа обучения","amount":100,"basis":"Октябрь","note":"По числам списания"},{"label":"Нейросети для обучения","amount":443.82,"basis":"Июль","note":"По числам списания"},{"label":"Бонусы ученикам","amount":2979.23,"basis":"Октябрь","note":"По факту потребности"},{"label":"Поток 4.0","amount":2622.95,"basis":"Сентябрь","note":"Резерв на возвраты"},{"label":"Продюсер","amount":1850,"basis":"Июль","note":"По факту потребности"},{"label":"Приглашённые эксперты","amount":100,"basis":"Октябрь","note":"По факту потребности"},{"label":"Приглашенный спикер","amount":1850,"basis":"Октябрь","note":"По факту потребности"},{"label":"Процент за продажи","amount":958,"basis":"Июль","note":"По факту потребности"},{"label":"Выплаты по партнерским программам","amount":65.46,"basis":"Сентябрь","note":"По факту потребности"},{"label":"Монтаж уроков","amount":18.5,"basis":"Июль","note":"По факту потребности"},{"label":"Монтаж","amount":300,"basis":"Октябрь","note":"По факту потребности"},{"label":"Дизайнер","amount":606.9,"basis":"Октябрь","note":"По факту потребности"},{"label":"Дизайнер реклама","amount":1066,"basis":"Сентябрь","note":"По факту потребности"},{"label":"Сценарии","amount":185,"basis":"Июль","note":"По факту потребности"},{"label":"Фотосессия","amount":74,"basis":"Июль","note":"По факту потребности"},{"label":"Рекламный контент","amount":1242.7,"basis":"Октябрь","note":"По факту потребности"},{"label":"Внешняя реклама","amount":538.4,"basis":"Сентябрь","note":"По факту потребности"},{"label":"Таргет","amount":14860.38,"basis":"Сентябрь","note":"Равными долями по неделям"},{"label":"Вывод собственника","amount":3460,"basis":"Сентябрь","note":"Только при решении"},{"label":"Выплата дивидендов","amount":77343,"basis":"Октябрь","note":"Только при решении"},{"label":"ПН на дивиденды","amount":11557,"basis":"Октябрь","note":"Только при решении"},{"label":"Налог УСН","amount":0,"basis":"Октябрь","note":"Срок 22.01.2027¹"},{"label":"НДС","amount":0,"basis":"Октябрь","note":"Срок 22.01.2027¹"},{"label":"Налоги и пошлины прочие","amount":0,"basis":"Октябрь","note":"Срок 22.01.2027¹"},{"label":"Аутсорс финансист","amount":0,"basis":"Август","note":"Тот же контрагент"}],"nov":{"2026-11-01":{"n":0,"o":45},"2026-11-02":{"n":0,"o":111.7881},"2026-11-03":{"n":530,"o":2577.94},"2026-11-04":{"n":0,"o":27.99},"2026-11-05":{"n":0,"o":60005},"2026-11-06":{"n":1861.6,"o":6178.01896},"2026-11-07":{"n":0,"o":2009.45},"2026-11-09":{"n":4180,"o":0},"2026-11-10":{"n":3463.332,"o":33.95},"2026-11-11":{"n":1500,"o":4607.53},"2026-11-12":{"n":0,"o":3323.5},"2026-11-13":{"n":0,"o":410.74}},"decExpected":48292.409999999996,"ownerExpected":92360,"installments":[{"date":"2026-11-11","gross":1300.0},{"date":"2026-11-12","gross":500.0},{"date":"2026-11-13","gross":500.0},{"date":"2026-11-14","gross":1000.0},{"date":"2026-11-16","gross":1620.8806554053808},{"date":"2026-11-18","gross":500.0},{"date":"2026-11-25","gross":4538.075917060739},{"date":"2026-12-03","gross":530.0},{"date":"2026-12-05","gross":1523.3963970204868},{"date":"2026-12-09","gross":2031.8186624275813},{"date":"2026-12-10","gross":500.0},{"date":"2026-12-11","gross":1500.0},{"date":"2026-12-16","gross":1091.6131008156108}],"undated":{"2026-12":7952.0,"2026-11":600.0},"installmentRate":0.7,"rubRate":27.4273,"novGross":10558.9565724661,"decGross":15128.8281602637,"overdue":7663.63732485516,"registry":264964.09}}</script>
+<script>'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const { pnl, cf, budget, cal } = data;
+const finance = 'https://docs.google.com/spreadsheets/d/17mobrcC-KLqKcypJuLKJsJg3n4nlgLxwD0OOnHghHlo/edit#gid=';
+const paymentSource = 'https://docs.google.com/spreadsheets/d/1PtcsbqB8Q4ItLMpoT5QlLgJGarmjiKKjEaKoK-dIznA/edit#gid=20261201';
+const main = document.getElementById('view');
+const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const cfKeys = Object.keys(cf.months).sort();
+const state = {
+  project: 'Поток 4.0', projectCompare: 'Поток 3.0', pnlAll: false,
+  month: cfKeys.at(-1), monthCompare: cfKeys.at(-2), cfKind: 'o',
+  students: budget.base, calMonth: '2026-12', owners: false,
+  balance: '', collect: cal.installmentRate * 100, dayOpen: null, adjustments: []
+};
+const fmt = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const share = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const nearly = n => Math.abs(n) < 0.005 ? 0 : n;
+const money = v => Number.isFinite(v) ? fmt.format(nearly(v)) : '—';
+const pct = v => Number.isFinite(v) ? share.format(nearly(v * 100)) + '%' : '—';
+const byn = v => Number.isFinite(v) ? money(v) + ' BYN' : '—';
+const signed = v => Number.isFinite(v) ? (v >= .005 ? '+' : '') + money(v) : '—';
+const monthName = k => monthNames[Number(k.slice(5,7)) - 1] + ' ' + k.slice(0,4);
+const shortDay = iso => iso.slice(8,10) + '.' + iso.slice(5,7);
+const source = (url, label = 'Открыть источник') => `<a class="source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+const head = (title, sub, url, label) => `<div class="head"><div><h1>${title}</h1><p>${sub}</p></div>${source(url,label)}</div>`;
+const info = (msg, warn = false) => `<aside class="info${warn?' warn':''}">${msg}</aside>`;
+const option = (val, label, active) => `<option value="${esc(val)}"${val === active ? ' selected' : ''}>${esc(label)}</option>`;
+const select = (key, caption, values, display = v => v) => `<label class="field">${caption}<select id="${key}" data-setting="${key}">${values.map(v => option(v,display(v),state[key])).join('')}</select></label>`;
+const trigger = (key, val, caption) => `<button type="button" data-key="${key}" data-val="${esc(val)}" aria-pressed="${String(state[key]) === String(val)}">${esc(caption)}</button>`;
+const metric = (label, value, sub = '', color = '') => `<div class="metric"><span class="metric-label">${esc(label)}</span><strong class="metric-value ${color}">${value}</strong><div class="metric-sub">${sub}</div></div>`;
+const delta = (a, b, kind = '') => {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return '—';
+  return kind === 'pct' ? (a>b?'+':'') + share.format(nearly((a-b)*100)) + ' п. п.' : kind === 'count' ? (a>b?'+':'') + whole.format(a-b) : signed(a-b);
+};
+const dir = n => n < -.005 ? 'negative' : n > .005 ? 'positive' : '';
+const summary = pairList => `<dl class="summary-list">${pairList.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const legend = pairs => `<div class="legend">${pairs.map(([k,v])=>`<span><i class="dot ${k}"></i>${esc(v)}</span>`).join('')}</div>`;
+
+function chart(groups, keys, colors) {
+  const values = groups.flatMap(g=>g.v).filter(Number.isFinite);
+  const hi = Math.max(0,...values), lo = Math.min(0,...values);
+  const extent = hi - lo || 1;
+  const zero = (hi / extent) * 148;
+  const aria = groups.map(g=>g.label+' '+g.v.map((v,i)=>keys[i]+' '+byn(v)).join(', ')).join('. ');
+  return `<div class="plot-wrap"><div class="plot" role="img" aria-label="${esc(aria)}" style="--columns:${groups.length};--plot-min:${groups.length > 5 ? groups.length * 55 + 'px' : '240px'};--zero:${zero}px">
+    <div class="axis-zero"></div>${groups.map(g=>`<div><div class="bar-group ${g.current ? 'current' : ''}">${g.v.map((v,i)=>Number.isFinite(v)?`<div class="bar ${colors[i]}" title="${esc(g.label+' · '+keys[i]+' · '+byn(v))}" style="--height:${Math.abs(v)/extent*148}px;--bottom:${v>=0?148-zero:(v-lo)/extent*148}px"></div>`:'<span class="bar"></span>').join('')}</div><div class="plot-label">${esc(g.label)}</div></div>`).join('')}</div></div>`;
+}
+function row(name, cells, cls = '') {
+  return `<tr class="${cls}"><th scope="row">${esc(name)}</th>${cells.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+}
+function table(title, columns, rows, {controls='',note=''} = {}) {
+  const headers = columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('');
+  return `<section class="panel table-panel"><header><h2>${title}</h2>${controls}</header><div class="table-scroll" tabindex="0"><table aria-label="${esc(title)}"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>${note?`<div class="table-note">${note}</div>`:''}</section>`;
+}
+function compareMetric(label, a, b, compare, color = dir(a)) {
+  const n = Number.isFinite(a) && Number.isFinite(b) ? a-b : null;
+  return metric(label, money(a), n===null ? esc(compare) + ' · —' : `<strong>${signed(n)}</strong> к ${esc(compare)}`, color);
+}
+
+const pnlTotals = new Set([6,11,39,43,67,71,76]);
+const pnlGroups = new Set([17,23,28,34,44,53,72,74]);
+const pnlSimple = new Set([6,7,8,9,11,17,23,28,34,39,41,43,44,53,67,69,71,75,76,77,84,85,86]);
+const pnlRates = new Set([10,41,42,69,77]);
+const pnlByRow = new Map(pnl.lines.map(line=>[line.r,line]));
+function pnlValues(r, a, b) {
+  const line = pnlByRow.get(r);
+  return [line.v[a], line.v[b]];
+}
+function renderPnl() {
+  const a = pnl.projects.indexOf(state.project), b = pnl.projects.indexOf(state.projectCompare);
+  const kpis = [[6,'Выручка'],[39,'Маржа'],[67,'EBITDA'],[76,'Чистая прибыль']];
+  const values = kpis.map(([r,label])=>({label,v:pnlValues(r,a,b)}));
+  const notes = [];
+  if ([state.project,state.projectCompare].includes('Поток 5.0')) notes.push('ОПиУ Потока 5.0 на дату выгрузки содержит расходы на запуск. Начисленная выручка в отчёте пока равна 0 BYN.');
+  if ([state.project,state.projectCompare].includes('Практикум 3.0')) notes.push('По отдельному столбцу «Практикум 3.0» выручка не заполнена. Справочная строка «в т.ч. Практикум» показана в составе соответствующих потоков.');
+  const tr = pnl.lines.filter(line=>line.r!==4&&(state.pnlAll||pnlSimple.has(line.r))).map(line=>{
+    const [v,u] = [line.v[a],line.v[b]];
+    const kind = pnlRates.has(line.r) ? 'pct' : line.r===8 ? 'count' : '';
+    const print = kind==='pct' ? pct : kind==='count' ? n=>Number.isFinite(n)?whole.format(n):'—' : money;
+    const cls = pnlTotals.has(line.r) ? 'total' : pnlGroups.has(line.r) ? 'group' : state.pnlAll&&!pnlSimple.has(line.r) ? 'child' : '';
+    const adjusted = kind==='pct' && !pnlByRow.get(6).v[a] ? null : v;
+    const reference = kind==='pct' && !pnlByRow.get(6).v[b] ? null : u;
+    return row(line.label,[print(adjusted),print(reference),delta(adjusted,reference,kind)],cls);
+  }).join('');
+  const rates = [[8,'Ученики',v=>Number.isFinite(v)?whole.format(v):'—'],[9,'Средний чек',byn],
+    [41,'Маржинальность',v=>pnlByRow.get(6).v[a]?pct(v):'—'],[77,'Рентабельность по ЧП',v=>pnlByRow.get(6).v[a]?pct(v):'—']];
+  return head('ОПиУ по проектам','Факт начислений по данным управленческого учёта.',finance+'1557650215')
+    + `<div class="panel filters">${select('project','Проект',pnl.projects)}${select('projectCompare','Сравнить с',pnl.projects)}</div>`
+    + notes.map(x=>info(x,true)).join('')
+    + `<div class="metrics">${values.map(x=>compareMetric(x.label,...x.v,state.projectCompare)).join('')}</div>
+    <div class="grid"><section class="panel"><div class="panel-head"><h2>Сравнение проектов</h2><span class="muted">BYN</span></div>
+    ${chart(values,[state.project,state.projectCompare],['blue','soft'])}${legend([['blue',state.project],['soft',state.projectCompare]])}</section>
+    <section class="panel"><h2>${esc(state.project)}</h2>${summary(rates.map(([r,l,f])=>[l,f(pnlByRow.get(r).v[a])]))}</section></div>`
+    + table('ОПиУ по статьям', ['Статья',state.project,state.projectCompare,'Разница'], tr,
+      {controls:`<div class="segment">${trigger('pnlAll',false,'Сводно')}${trigger('pnlAll',true,'Все статьи')}</div>`,note:'Суммы в BYN. Дивиденды и связанные налоги приведены справочно согласно исходному отчёту.'});
+}
+function renderCf() {
+  const a = cf.months[state.month], b = cf.months[state.monthCompare];
+  const incoming = state.cfKind === 'n';
+  const lines = incoming ? [a.nLines,b.nLines] : [a.oLines,b.oLines];
+  const grouped = new Map();
+  lines.forEach((entries,index)=>{
+    for (const [label,value] of Object.entries(entries)) {
+      const key = label.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU');
+      if (!grouped.has(key)) grouped.set(key,{label,v:[0,0]});
+      const item = grouped.get(key);
+      if (item.label[0]===item.label[0].toLocaleLowerCase('ru-RU') && label[0]!==label[0].toLocaleLowerCase('ru-RU')) item.label = label;
+      item.v[index] += value;
+    }
+  });
+  const articles = [...grouped.values()].sort((x,y)=>Math.max(...y.v.map(Math.abs))-Math.max(...x.v.map(Math.abs)));
+  const list = articles.map(({label,v:[x,y]})=>row(label,[money(x),money(y),signed(x-y)])).join('')
+    + row('Итого',[money(a[state.cfKind]),money(b[state.cfKind]),signed(a[state.cfKind]-b[state.cfKind])],'total');
+  const partial = [state.month,state.monthCompare].includes(cf.last.slice(0,7));
+  const current = monthName(state.month), ref = monthName(state.monthCompare);
+  const pctIn = a.n ? (a.n-a.o)/a.n : null;
+  return head('Движение денежных средств','Поступления и выплаты по дате ДДС из журнала операций.',finance+'1469811233','Журнал ДДС')
+    + `<div class="panel filters">${select('month','Месяц',cfKeys,monthName)}${select('monthCompare','Период сравнения',cfKeys,monthName)}</div>`
+    + (partial ? info('Ноябрь заполнен по 14.11.2026 включительно. При сравнении учитывайте разную полноту периодов.',true) : '')
+    + `<div class="metrics">${compareMetric('Поступления',a.n,b.n,ref)}${compareMetric('Выплаты',a.o,b.o,ref,'')}
+      ${compareMetric('Чистый поток',a.n-a.o,b.n-b.o,ref)}
+      ${metric('Операций с движением',whole.format(a.count),`Период · ${esc(current)}`)}</div>
+      <div class="grid"><section class="panel"><div class="panel-head"><h2>Динамика по месяцам</h2><span class="muted">BYN</span></div>
+      ${chart(cfKeys.map(k=>({label:monthName(k).split(' ')[0].slice(0,3)+(k===cf.last.slice(0,7)?'*':''),v:[cf.months[k].n,cf.months[k].o],current:k===state.month})),['Поступления','Выплаты'],['teal','blue'])}
+      ${legend([['teal','Поступления'],['blue','Выплаты']])}<p class="note-inline">* Ноябрь по 14.11</p></section>
+      <section class="panel"><h2>${esc(current)}</h2>${summary([['Поступления',byn(a.n)],['Выплаты',byn(a.o)],['Чистый поток',`<span class="${dir(a.n-a.o)}">${byn(a.n-a.o)}</span>`],['Чистый поток к поступлениям',pct(pctIn)]])}</section></div>`
+    + table(incoming?'Поступления по статьям':'Выплаты по статьям',['Статья',current,ref,'Разница'],list,
+      {controls:`<div class="segment">${trigger('cfKind','n','Поступления')}${trigger('cfKind','o','Выплаты')}</div>`,
+      note:`Суммы в BYN по столбцам T и V журнала. Внутренние перемещения исключены. ${cf.noDate} строк с суммой без даты ДДС в расчёт не вошли.`});
+}
+
+function projection(n) {
+  const scale = n / budget.base;
+  const lines = budget.groups.map(g=>g.lines.map(l=>l.v * (l.variable ? scale : 1)));
+  const totals = lines.map(arr=>arr.reduce((a,b)=>a+b,0));
+  const direct = totals.reduce((s,v,i)=>s+(budget.groups[i].type==='direct'?v:0),0);
+  const overhead = totals.reduce((s,v,i)=>s+(budget.groups[i].type==='overhead'?v:0),0);
+  const revenue = budget.revenue * scale, tax = revenue * budget.tax, margin = revenue-direct, ebitda = margin-overhead;
+  return {revenue,direct,overhead,margin,ebitda,tax,profit:ebitda-tax,lines,totals};
+}
+function breakEven() {
+  for (let i=5;i<=200;i++) if (projection(i).profit>=0) return i;
+  return null;
+}
+function forecastRows(m, base) {
+  const item = (label,a,b,c,cls) => row(label,[money(a),money(b),esc(c)],cls);
+  const detail = type => budget.groups.map((g,i)=>g.type===type?
+    (g.label?item(g.label,m.totals[i],base.totals[i],'Сумма статей','group'):'')
+    + g.lines.map((l,j)=>item(l.label,m.lines[i][j],base.lines[i][j],l.variable?'Пропорционально ученикам':'Фиксировано',g.label?'child':'')).join(''):'').join('');
+  return item('Выручка',m.revenue,base.revenue,'Ученики × средний чек','total')
+    + item('Прямые операционные расходы',m.direct,base.direct,'Сумма статей','total') + detail('direct')
+    + item('Маржа',m.margin,base.margin,'Выручка − прямые расходы','total')
+    + item('Общие операционные расходы',m.overhead,base.overhead,'Сумма статей','total') + detail('overhead')
+    + item('Операционная прибыль (EBITDA)',m.ebitda,base.ebitda,'Маржа − общие расходы','total')
+    + item('Налог УСН',m.tax,base.tax,pct(budget.tax)+' выручки по бюджету')
+    + item('Чистая прибыль',m.profit,base.profit,'EBITDA − УСН','total');
+}
+function renderForecastResult() {
+  const m = projection(state.students), base = projection(budget.base), be = breakEven();
+  document.getElementById('forecast-result').innerHTML =
+    `<div class="metrics">${metric('Выручка',money(m.revenue),'Средний чек · '+byn(budget.revenue/budget.base))}
+      ${metric('Маржа',money(m.margin),pct(m.margin/m.revenue)+' от выручки',dir(m.margin))}
+      ${metric('EBITDA',money(m.ebitda),pct(m.ebitda/m.revenue)+' от выручки',dir(m.ebitda))}
+      ${metric('Чистая прибыль',money(m.profit),pct(m.profit/m.revenue)+' от выручки',dir(m.profit))}</div>
+      <div class="grid">
+      <section class="panel"><div class="panel-head"><h2>Расходы и результат</h2><span class="muted">BYN</span></div>
+      ${chart([{label:'Прямые',v:[m.direct]},{label:'Общие',v:[m.overhead]},{label:'УСН',v:[m.tax]},{label:'Прибыль',v:[m.profit]}],['Сценарий'],['blue'])}</section>
+      <section class="panel"><h2>Точка безубыточности</h2><strong class="callout-number">${be===null?'За пределами 200':be+' уч.'}</strong>
+      <p class="muted">Минимальный набор с неотрицательной чистой прибылью по модели.</p>
+      ${summary([['Средний чек',byn(budget.revenue/budget.base)],['Доля рассрочек в бюджете',pct(.8)]])}</section></div>`
+    + table('Прогноз ОПиУ по статьям',['Статья',`Сценарий · ${state.students} уч.`,`Бюджет · ${budget.base} уч.`,'Расчёт'],forecastRows(m,base),{note:'Расходы показаны за весь запуск. Начисления Потока 5.0 на дату выгрузки можно посмотреть во вкладке «ОПиУ · факт».'});
+}
+function renderForecast() {
+  return head('Прогноз ОПиУ · Поток 5.0','Сценарий полного запуска на базе бюджета на 100 учеников.',finance+'1075931600','Бюджет запуска')
+    + `<section class="panel pad forecast-control"><div><label for="students-slider"><strong>Количество учеников</strong></label>
+       <input id="students-slider" type="range" min="5" max="200" step="1" value="${state.students}">
+       <div class="range-labels"><span>5</span><span>100</span><span>200</span></div></div>
+       <label class="student-box"><input id="students-number" type="number" min="5" max="200" step="1" value="${state.students}" aria-label="Количество учеников, точное значение"> уч.</label>
+       <div class="segment preset">${[46,100,150].map(n=>`<button type="button" data-students="${n}">${n} уч.</button>`).join('')}</div></section>`
+    + info('Средний чек и ставки взяты из бюджета на 100 учеников. Переменные расходы пересчитываются пропорционально набору, фиксированные остаются на уровне бюджета. Сценарий 46 учеников взят для сравнения из предыдущего расчёта запуска.')
+    + '<div id="forecast-result"></div>';
+}
+
+const calendarMonths = ['2026-11','2026-12'];
+const asOf = '2026-11-26';
+let nextAdjustment = 1;
+
+function paymentDays(month) {
+  const december = month === '2026-12';
+  const days = Array.from({length:december?31:30},(_,i)=>{
+    const date = month+'-'+String(i+1).padStart(2,'0');
+    const actual = !december && date<=cf.last;
+    const fact = actual ? cal.nov[date] ?? {n:0,o:0} : null;
+    return { date, actual, fact, events:[], n:0, o:0, run:null };
+  });
+  const byDate = new Map(days.map(d=>[d.date,d]));
+  for (const e of cal.installments) {
+    const d = byDate.get(e.date);
+    if (!d || d.actual) continue;
+    d.events.push({kind:'n',label:'Личные рассрочки',amount:e.gross*state.collect/100,note:'По графику от 11.11'});
+  }
+  for (const e of cal.events) {
+    if (!byDate.has(e.date) || (e.owner && !state.owners)) continue;
+    byDate.get(e.date).events.push({...e,kind:'o'});
+  }
+  for (const a of state.adjustments) byDate.get(a.date)?.events.push(a);
+  let cumulative = 0, minimum = 0, minimumDate = null;
+  for (const d of days) {
+    for (const e of d.events) d[e.kind] += e.amount;
+    if (!december) continue;
+    cumulative += d.n-d.o;
+    d.run = cumulative;
+    if (cumulative < minimum) {
+      minimum = cumulative;
+      minimumDate = d.date;
+    }
+  }
+  return {days,cumulative,minimum,minimumDate};
+}
+function eventDetails(d) {
+  if (!d.events.length) return '<p>На эту дату в плане нет строк.</p>';
+  return `<ul>${d.events.map(e=>`<li>${e.kind==='n'?'Поступление':'Выплата'} · ${esc(e.label)} · <strong>${byn(e.amount)}</strong>
+    ${e.owner?' · условная выплата':''} <span class="note-inline">${esc(e.note||'')}</span>
+    ${e.id?`<button class="remove" type="button" data-remove="${e.id}" aria-label="Убрать строку ${esc(e.label)}">Убрать</button>`:''}</li>`).join('')}</ul>`;
+}
+function dailyCalendar(days, december, starting) {
+  return days.map(d=>{
+    const status = d.actual ? 'Факт по журналу' : december ? 'Прогноз' : d.date<=asOf ? 'Сверить с выпиской' : 'Нет полного плана';
+    const opened = state.dayOpen===d.date;
+    const suffix = shortDay(d.date);
+    const balance = starting===null?null:starting+d.run;
+    const symbol = d.events.length > 0
+      ? `<button type="button" class="day-button" data-day="${d.date}" aria-expanded="${opened}" aria-controls="day-${d.date}">${suffix}</button>`
+      : suffix;
+    return `<tr><th scope="row">${symbol}</th><td>${status}</td>
+      <td>${money(d.actual ? d.fact.n : december || d.n ? d.n : null)}</td>
+      <td>${money(d.actual ? d.fact.o : december || d.o ? d.o : null)}</td>
+      ${december?`<td class="${dir(d.run)}">${signed(d.run)}</td><td class="${dir(balance)}">${money(balance)}</td>`:''}
+      </tr>${d.events.length ? `<tr class="day-detail" id="day-${d.date}" ${opened?'':'hidden'}><td colspan="${december?6:4}">${eventDetails(d)}</td></tr>` : ''}`;
+  }).join('');
+}
+function weeklyCalendar(days) {
+  const ranges = [[1,6],[7,13],[14,20],[21,27],[28,31]];
+  return ranges.map(([first,last])=>{
+    const rows = days.slice(first-1,last);
+    const n = rows.reduce((s,d)=>s+d.n,0), o = rows.reduce((s,d)=>s+d.o,0);
+    return row(`${first}–${last} декабря`, [money(n),money(o),signed(n-o)]);
+  }).join('');
+}
+function renderCalendar() {
+  const month = state.calMonth, december = month==='2026-12';
+  const { days, cumulative, minimum, minimumDate } = paymentDays(month);
+  const out = days.reduce((s,d)=>s+d.o,0), inc = days.reduce((s,d)=>s+d.n,0);
+  const need = -minimum;
+  const starting = state.balance === '' ? null : Number(state.balance);
+  const cashGap = starting===null ? null : Math.max(0,need-starting);
+  const byMonth = cal.undated[month]*state.collect/100;
+  const intro = december
+    ? 'Декабрьские выплаты перенесены из рабочего календаря. Поступления включают доступный график личных рассрочек.'
+    : 'ДДС за 1–14 ноября взят из журнала. Даты после 14 ноября требуют сверки с выпиской.';
+  const note = december
+    ? `По графику на 11.11 на декабрь приходится <strong>${byn(cal.decGross)}</strong> до применения собираемости. При ставке ${share.format(state.collect)}% ещё <strong>${byn(byMonth)}</strong> ожидается без точной даты. Датированные зачисления по Потоку 5.0 нужно добавить по отдельному графику.`
+    : `Ноябрьские суммы графика после 14.11 показаны по исходным датам и требуют сверки. По ноябрю сумма без точной даты при выбранной собираемости составляет <strong>${byn(byMonth)}</strong>.`;
+  const kpis = december ? [
+    ['Датированные поступления',money(inc),'С учётом собираемости','positive'],
+    ['План выплат',money(out),state.owners?'Включены выплаты собственникам':'Текущие выплаты и запуски',''],
+    ['Чистый поток',signed(cumulative),'Поступления − выплаты',dir(cumulative)],
+    ['Нужный остаток на 01.12',money(need),minimumDate?'По датированному плану · минимум '+shortDay(minimumDate):'По датированному плану',need>0?'attention':'']
+  ] : [
+    ['Поступления · факт',money(days.reduce((s,d)=>s+(d.fact?.n||0),0)),'01–14 ноября','positive'],
+    ['Выплаты · факт',money(days.reduce((s,d)=>s+(d.fact?.o||0),0)),'01–14 ноября',''],
+    ['Датированные поступления',money(inc),'После 14.11 · к сверке',''],
+    ['Платежи после 14.11',out>0?money(out):'—',out>0?'Введённые вручную суммы':'Нужен актуальный план','attention']
+  ];
+  const controls = `<div class="panel control-expander"><div><label class="field">Месяц</label><div class="segment" aria-label="Месяц календаря">${calendarMonths.map(m=>trigger('calMonth',m,monthName(m))).join('')}</div></div>
+    <label class="field">Собираемость рассрочек, %<input id="collect" type="number" min="0" max="100" step="1" data-setting="collect" value="${state.collect}"></label>
+    ${december?`<label class="field">Остаток на 01.12, BYN<input id="balance" type="number" min="0" step="0.01" placeholder="Введите остаток" data-setting="balance" value="${esc(state.balance)}"></label>
+       <label class="switch"><input id="owners" type="checkbox" ${state.owners?'checked':''} data-setting="owners">Выплаты собственникам</label>`:''}</div>`;
+  const weekly = december ? table('Итоги по неделям',['Неделя','Поступления','Выплаты','Чистый поток'],weeklyCalendar(days),{note:'Расчёт включает строки с датой. Суммы без даты приведены отдельно.'}) : '';
+  const gapAlert = december && starting!==null ? info(cashGap>0
+    ? `Максимальная нехватка денег по датированному плану · <strong>${byn(cashGap)}</strong>. Минимум остатка приходится на ${shortDay(minimumDate)}. Расчётный остаток на 31.12 · <strong>${byn(starting+cumulative)}</strong>.`
+    : `В датированном плане при введённом остатке дефицита нет. Расчётный остаток на 31.12 · <strong>${byn(starting+cumulative)}</strong>.`,cashGap>0) : '';
+  const form = `<details class="panel fold" id="adjustments"><summary>Добавить поступление или выплату</summary><div>
+    <p class="note-inline">Ручные строки действуют, пока открыт дашборд. Вводите только суммы, которых ещё нет в календаре.</p>
+    <form id="adjust-form" class="adjust"><label class="field">Дата<input name="date" type="date" min="${december?'2026-12-01':'2026-11-15'}" max="${december?'2026-12-31':'2026-11-30'}" required></label>
+    <label class="field">Тип<select name="kind"><option value="n">Поступление</option><option value="o">Выплата</option></select></label>
+    <label class="field">Статья<input name="label" maxlength="90" type="text" required></label>
+    <label class="field">Сумма, BYN<input name="amount" type="number" min=".01" step=".01" required></label>
+    <button type="submit">Добавить</button></form></div></details>`;
+  const articles = december ? `<details class="panel fold"><summary>План выплат по статьям · ${cal.planArticles.length}</summary>
+    ${table('Основания декабрьских выплат',['Статья','План, BYN','Месяц базы','Основание'],cal.planArticles.map(a=>
+      row(a.label,[money(a.amount),esc(a.basis),esc(a.note)])).join(''),
+      {note:'Ориентиры из рабочего календаря. Строки с пометкой «Только при решении» входят в итог при включённых выплатах собственникам.'})}
+    </details>` : '';
+  const sourceNotes = `<details class="panel fold"><summary>Основания и суммы к сверке</summary><div>
+    ${summary([['Реестр оплат AI Content Producer без дат зачисления',byn(cal.registry)],['Просрочка на 11.11 по исходному графику',byn(cal.overdue)],['Декабрь по графику рассрочек до применения собираемости',byn(cal.decGross)],['Курс графика · RUB за 1 BYN',String(cal.rubRate).replace('.',',')],['Условные выплаты собственникам и налог',byn(cal.ownerExpected)]])}
+    <p class="note-inline">Реестр оплат и просрочка приведены справочно. Ноябрьские незакрытые суммы требуют сверки и переноса вручную. Выплаты основаны на факте июля–октября и требуют подтверждения. Выплаты собственникам включаются отдельно с налогом.</p>
+    </div></details>`;
+  return head('Платёжный календарь','День за днём до 31 декабря 2026 года.',paymentSource,'Рабочий календарь')
+    + controls + info(intro) + `<div class="metrics">${kpis.map(x=>metric(...x)).join('')}</div>` + info(note,true) + gapAlert + weekly + form
+    + table('Движение денег по дням',['Дата','Статус','Поступления','Выплаты',...(december?['Накопленный поток','Расчётный остаток']:[])],dailyCalendar(days,december,starting),
+      {note:december?'Нажмите на дату с движением, чтобы увидеть статьи. Для расчёта остатка введите остаток на 01.12.':'Прочерк после 14.11 означает отсутствие данных в выбранном источнике.'}) + articles + sourceNotes;
+}
+
+const routes = {pnl:renderPnl,cf:renderCf,forecast:renderForecast,calendar:renderCalendar};
+function currentView() {
+  const key = location.hash.slice(1);
+  return Object.hasOwn(routes,key) ? key : 'pnl';
+}
+function render(preserveId) {
+  const key = currentView();
+  for (const el of document.querySelectorAll('.nav a')) {
+    if (el.getAttribute('href')==='#'+key) el.setAttribute('aria-current','page');
+    else el.removeAttribute('aria-current');
+  }
+  main.innerHTML = routes[key]();
+  if (key==='forecast') renderForecastResult();
+  if (typeof preserveId === 'string') document.getElementById(preserveId)?.focus({preventScroll:true});
+}
+function setStudents(raw) {
+  if (raw === '') return;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return;
+  state.students = Math.max(5,Math.min(200,Math.round(n)));
+  document.getElementById('students-slider').value = state.students;
+  document.getElementById('students-number').value = state.students;
+  renderForecastResult();
+}
+main.addEventListener('input', e=>{
+  if (e.target.id==='students-slider') setStudents(e.target.value);
+});
+main.addEventListener('change', e=>{
+  const el = e.target;
+  if (el.id==='students-number') {
+    setStudents(el.value || state.students);
+    return;
+  }
+  const key = el.dataset.setting;
+  if (!key) return;
+  if (key==='collect') state[key] = el.value===''?cal.installmentRate*100:Math.max(0,Math.min(100,Number(el.value)));
+  else if (key==='balance') state[key] = el.value===''?'':Math.max(0,Number(el.value));
+  else if (key==='owners') state[key] = el.checked;
+  else state[key] = el.value;
+  render(el.id);
+});
+main.addEventListener('click', e=>{
+  const el = e.target.closest('button');
+  if (!el) return;
+  if (el.dataset.students) setStudents(el.dataset.students);
+  if (el.dataset.key) {
+    const { key, val } = el.dataset;
+    state[key] = key==='pnlAll'?val==='true':val;
+    if (key==='calMonth') state.dayOpen = null;
+    render();
+    main.querySelector(`button[data-key="${key}"][aria-pressed="true"]`)?.focus({preventScroll:true});
+  }
+  if (el.dataset.day) {
+    state.dayOpen = state.dayOpen===el.dataset.day?null:el.dataset.day;
+    for (const button of main.querySelectorAll('[data-day]')) {
+      const open = button.dataset.day===state.dayOpen;
+      button.setAttribute('aria-expanded',String(open));
+      document.getElementById('day-'+button.dataset.day).hidden = !open;
+    }
+  }
+  if (el.dataset.remove) {
+    state.adjustments = state.adjustments.filter(a=>a.id!==Number(el.dataset.remove));
+    render();
+  }
+});
+main.addEventListener('submit',e=>{
+  if (e.target.id!=='adjust-form') return;
+  e.preventDefault();
+  const fields = new FormData(e.target);
+  const date = fields.get('date'), label = fields.get('label').trim(), amount = Number(fields.get('amount'));
+  if (!date.startsWith(state.calMonth) || date<=cf.last || !label || !Number.isFinite(amount) || amount<=0) return;
+  state.adjustments.push({id:nextAdjustment++,date,label,kind:fields.get('kind'),amount,note:'Введено вручную'});
+  state.dayOpen = date;
+  render();
+  document.querySelector(`[data-day="${date}"]`)?.focus();
+});
+window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0});});
+render();
+</script>
+</body>
+</html>
